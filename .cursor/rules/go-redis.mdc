@@ -1,0 +1,15 @@
+---
+description: go-redis 库修改约定（go-redis/v9 包装，demo 全量依赖）
+globs:
+  - "go-redis/**/*"
+---
+
+# go-redis
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 包名 `redis`；入口 `NewClient(ctx, cfg)` / `NewClientWithRetry`；`Client` 嵌入 `Cmdable`。
+- 单机 / Sentinel / Cluster；启动 Ping 指数退避；池/重试参数在 Config。
+- 约束：无 viper/env/Fatal/单例、TLS 优先、密码禁入日志。
+- 接口方法集变更 = 破坏性（demo 会话/限流/缓存全依赖）→ CHANGELOG + major + 提醒打 tag。
+- 单测用 miniredis。
