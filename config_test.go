@@ -13,6 +13,9 @@ func TestConfig_Validate_standalone(t *testing.T) {
 	if cfg.PoolSize != defaultPoolSize {
 		t.Fatalf("PoolSize=%d", cfg.PoolSize)
 	}
+	if cfg.DialTimeout != defaultIOTimeout || cfg.ReadTimeout != defaultIOTimeout || cfg.WriteTimeout != defaultIOTimeout {
+		t.Fatalf("timeouts dial=%v read=%v write=%v", cfg.DialTimeout, cfg.ReadTimeout, cfg.WriteTimeout)
+	}
 }
 
 func TestConfig_Validate_errors(t *testing.T) {

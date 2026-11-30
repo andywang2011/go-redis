@@ -12,6 +12,7 @@ const (
 	defaultMinIdleConns = 10
 	defaultMaxRetries   = 2
 	defaultProtocol     = 2
+	defaultIOTimeout    = 3 * time.Second
 )
 
 // Config holds Redis connection settings for standalone, Sentinel, or Cluster.
@@ -134,6 +135,15 @@ func (c *Config) Validate() error {
 		c.RetryConfig = DefaultRetryConfig()
 	} else {
 		normalizeRetry(&c.RetryConfig)
+	}
+	if c.DialTimeout <= 0 {
+		c.DialTimeout = defaultIOTimeout
+	}
+	if c.ReadTimeout <= 0 {
+		c.ReadTimeout = defaultIOTimeout
+	}
+	if c.WriteTimeout <= 0 {
+		c.WriteTimeout = defaultIOTimeout
 	}
 	return nil
 }
