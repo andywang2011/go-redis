@@ -11,7 +11,6 @@ const (
 	defaultPoolSize     = 50
 	defaultMinIdleConns = 10
 	defaultMaxRetries   = 2
-	defaultProtocol     = 2
 	defaultIOTimeout    = 3 * time.Second
 )
 
@@ -59,10 +58,12 @@ type Config struct {
 	ConnMaxLifetime time.Duration
 	// MaxRetries is the per-command retry count in go-redis.
 	MaxRetries int
-	// Protocol is the RESP protocol version (default 2).
+	// Protocol is the RESP protocol version. Zero leaves the go-redis driver default (3).
 	Protocol int
 	// RetryConfig controls startup Ping retry.
 	RetryConfig RetryConfig
+	// AllowInsecure permits a non-empty Password to be sent without TLS. Leave false in production.
+	AllowInsecure bool
 }
 
 // RetryConfig controls exponential-backoff retry during startup Ping and PingWithRetry.
@@ -83,7 +84,6 @@ func ConfigDefault() Config {
 		PoolSize:     defaultPoolSize,
 		MinIdleConns: defaultMinIdleConns,
 		MaxRetries:   defaultMaxRetries,
-		Protocol:     defaultProtocol,
 		RetryConfig:  DefaultRetryConfig(),
 	}
 }
@@ -119,6 +119,15 @@ func (c *Config) Validate() error {
 	if c.MasterName != "" && len(c.SentinelAddrs) == 0 {
 		return fmt.Errorf("%w: sentineladdrs required for failover", ErrInvalidConfig)
 	}
+	if c.Password != "" && !c.AllowInsecure {
+		tlsCfg, err := c.BuildTLS()
+		if err != nil {
+			return err
+		}
+		if tlsCfg == nil {
+			return fmt.Errorf("%w: password is set but TLS is not configured (set ca/cert/key, or AllowInsecure to send it in plaintext)", ErrInvalidConfig)
+		}
+	}
 	if c.PoolSize <= 0 {
 		c.PoolSize = defaultPoolSize
 	}
@@ -127,9 +136,6 @@ func (c *Config) Validate() error {
 	}
 	if c.MaxRetries <= 0 {
 		c.MaxRetries = defaultMaxRetries
-	}
-	if c.Protocol <= 0 {
-		c.Protocol = defaultProtocol
 	}
 	if c.RetryConfig.MaxAttempts <= 0 {
 		c.RetryConfig = DefaultRetryConfig()

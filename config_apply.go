@@ -9,6 +9,7 @@ import (
 func applySingleOptions(cfg Config, tlsConfig *tls.Config) *goredislib.Options {
 	o := &goredislib.Options{
 		Addr:            cfg.Address,
+		Username:        cfg.Username,
 		Password:        cfg.Password,
 		DB:              cfg.DB,
 		TLSConfig:       tlsConfig,
