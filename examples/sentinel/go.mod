@@ -1,6 +1,6 @@
 module github.com/andywang2011/go-redis/examples/sentinel
 
-go 1.27.3
+go 1.27.4
 
 require github.com/andywang2011/go-redis v0.0.0
 

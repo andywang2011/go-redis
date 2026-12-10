@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Minimum Go version is now 1.27.4 (GO-2026-6859, `net/http` `MaxBytesReader` crash).
 - S-055: standalone mode now passes `Config.Username` (Redis ACL user) to the driver, like Sentinel and Cluster.
 - S-055: `Config.Protocol` is no longer rewritten to 2; zero leaves the go-redis driver default (RESP3), the same as
   Sentinel/Cluster (**behavior change**; set `Protocol: 2` explicitly to keep RESP2 on standalone).
