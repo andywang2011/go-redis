@@ -5,7 +5,7 @@ Thin, testable Redis client wrapper (package `redis`).
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-redis@v0.1.0
+go get github.com/andywang2011/go-redis@latest
 ```
 
 ## Quick start

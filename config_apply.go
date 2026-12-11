@@ -9,6 +9,7 @@ import (
 func applySingleOptions(cfg Config, tlsConfig *tls.Config) *goredislib.Options {
 	o := &goredislib.Options{
 		Addr:            cfg.Address,
+		Username:        cfg.Username,
 		Password:        cfg.Password,
 		DB:              cfg.DB,
 		TLSConfig:       tlsConfig,
@@ -39,6 +40,7 @@ func applyFailoverOptions(cfg Config, tlsConfig *tls.Config) *goredislib.Failove
 		PoolSize:         cfg.PoolSize,
 		MinIdleConns:     cfg.MinIdleConns,
 		MaxRetries:       cfg.MaxRetries,
+		Protocol:         cfg.Protocol,
 		DialTimeout:      cfg.DialTimeout,
 		ReadTimeout:      cfg.ReadTimeout,
 		WriteTimeout:     cfg.WriteTimeout,
@@ -57,6 +59,7 @@ func applyClusterOptions(cfg Config, tlsConfig *tls.Config) *goredislib.ClusterO
 		PoolSize:        cfg.PoolSize,
 		MinIdleConns:    cfg.MinIdleConns,
 		MaxRetries:      cfg.MaxRetries,
+		Protocol:        cfg.Protocol,
 		DialTimeout:     cfg.DialTimeout,
 		ReadTimeout:     cfg.ReadTimeout,
 		WriteTimeout:    cfg.WriteTimeout,

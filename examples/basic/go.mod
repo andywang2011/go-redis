@@ -1,6 +1,6 @@
 module github.com/andywang2011/go-redis/examples/basic
 
-go 1.27.3
+go 1.27.4
 
 require github.com/andywang2011/go-redis v0.0.0
 
