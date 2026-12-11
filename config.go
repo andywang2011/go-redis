@@ -62,7 +62,7 @@ type Config struct {
 	Protocol int
 	// RetryConfig controls startup Ping retry.
 	RetryConfig RetryConfig
-	// AllowInsecure permits a non-empty Password to be sent without TLS. Leave false in production.
+	// AllowInsecure permits a non-empty Password or SentinelPassword to be sent without TLS. Leave false in production.
 	AllowInsecure bool
 }
 
@@ -119,7 +119,7 @@ func (c *Config) Validate() error {
 	if c.MasterName != "" && len(c.SentinelAddrs) == 0 {
 		return fmt.Errorf("%w: sentineladdrs required for failover", ErrInvalidConfig)
 	}
-	if c.Password != "" && !c.AllowInsecure {
+	if (c.Password != "" || c.SentinelPassword != "") && !c.AllowInsecure {
 		tlsCfg, err := c.BuildTLS()
 		if err != nil {
 			return err
