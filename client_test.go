@@ -168,7 +168,7 @@ func TestClient_Close_error_cached(t *testing.T) {
 func TestNewClient_nilContext(t *testing.T) {
 	mr := miniredis.RunT(t)
 	//lint:ignore SA1012 intentional nil context in test
-	cli, err := NewClient(nil, Config{Address: mr.Addr()})
+	cli, err := NewClient(nil, Config{Address: mr.Addr()}) //nolint:staticcheck // SA1012: intentional nil context in test
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -20,7 +20,7 @@ type client struct {
 
 var _ Client = (*client)(nil)
 
-func newClientWithConfig(ctx context.Context, cfg Config) (Client, error) {
+func newClientWithConfig(ctx context.Context, cfg Config) (Client, error) { //nolint:contextcheck // a nil ctx from legacy callers is tolerated and replaced by Background
 	if ctx == nil {
 		ctx = context.Background()
 	}
