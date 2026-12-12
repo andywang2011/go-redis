@@ -1,28 +1,28 @@
-// Example Sentinel failover client (requires running Sentinel + Redis).
-package main
+package redis_test
 
 import (
 	"context"
 	"fmt"
-	"log"
 
 	"github.com/andywang2011/go-redis"
 )
 
-func main() {
+// Sentinel failover client (needs running Sentinel and Redis, so it is
+// compiled but not run).
+func ExampleNewClient_sentinel() {
 	cfg := redis.Config{
 		MasterName:    "mymaster",
 		SentinelAddrs: []string{"127.0.0.1:26379", "127.0.0.1:26380"},
-		Password:      "",
 	}
 	cli, err := redis.NewClient(context.Background(), cfg)
 	if err != nil {
-		log.Fatal(err)
+		fmt.Println("unavailable:", err)
+		return
 	}
 	defer cli.Close()
-
 	if err := cli.Ping(context.Background()).Err(); err != nil {
-		log.Fatal(err)
+		fmt.Println("ping failed:", err)
+		return
 	}
 	fmt.Println("sentinel ok")
 }

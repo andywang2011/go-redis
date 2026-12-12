@@ -9,7 +9,7 @@ import (
 	"github.com/alicebob/miniredis/v2"
 )
 
-func TestS055_Standalone_PassesACLUsername(t *testing.T) {
+func TestStandalone_PassesACLUsername(t *testing.T) {
 	s := miniredis.RunT(t)
 	s.RequireUserAuth("app", "secret")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -26,7 +26,7 @@ func TestS055_Standalone_PassesACLUsername(t *testing.T) {
 	}
 }
 
-func TestS055_Standalone_DoesNotForceRESP2(t *testing.T) {
+func TestStandalone_DoesNotForceRESP2(t *testing.T) {
 	s := miniredis.RunT(t)
 	cfg := Config{Address: s.Addr()}
 	if err := cfg.Validate(); err != nil {
@@ -50,7 +50,7 @@ func TestS055_Standalone_DoesNotForceRESP2(t *testing.T) {
 	}
 }
 
-func TestS055_Standalone_ExplicitProtocolIsHonored(t *testing.T) {
+func TestStandalone_ExplicitProtocolIsHonored(t *testing.T) {
 	s := miniredis.RunT(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -64,7 +64,7 @@ func TestS055_Standalone_ExplicitProtocolIsHonored(t *testing.T) {
 	}
 }
 
-func TestS055_Validate_PasswordWithoutTLS(t *testing.T) {
+func TestValidate_PasswordWithoutTLS(t *testing.T) {
 	cfg := Config{Address: "127.0.0.1:6379", Password: "secret"}
 	err := cfg.Validate()
 	if err == nil || !errors.Is(err, ErrInvalidConfig) {
@@ -87,7 +87,7 @@ func TestS055_Validate_PasswordWithoutTLS(t *testing.T) {
 	}
 }
 
-func TestS055_Validate_PasswordWithoutTLS_AllModes(t *testing.T) {
+func TestValidate_PasswordWithoutTLS_AllModes(t *testing.T) {
 	for name, cfg := range map[string]Config{
 		"sentinel": {MasterName: "m", SentinelAddrs: []string{"s:26379"}, Password: "secret"},
 		"cluster":  {ClusterAddrs: []string{"c:6379"}, Password: "secret"},
