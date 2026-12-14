@@ -9,9 +9,8 @@ import (
 )
 
 type client struct {
-	goredislib.Cmdable
-	raw   *goredislib.Client
-	close redisCloser
+	goredislib.UniversalClient
+	raw   *goredislib.Client // nil in cluster mode
 	retry *retryManager
 
 	closeOnce sync.Once
@@ -38,7 +37,7 @@ func newClientWithConfig(ctx context.Context, cfg Config) (Client, error) { //no
 		_ = uni.Close()
 		return nil, fmt.Errorf("redis ping: %w", err)
 	}
-	return &client{Cmdable: uni, raw: raw, close: uni, retry: rm}, nil
+	return &client{UniversalClient: uni, raw: raw, retry: rm}, nil
 }
 
 // NewClient creates a client and pings Redis with startup retry.
@@ -47,28 +46,23 @@ func NewClient(ctx context.Context, cfg Config) (Client, error) {
 	return newClientWithConfig(ctx, cfg)
 }
 
-// NewClientWithRetry is an alias for NewClient (startup Ping uses RetryConfig).
-func NewClientWithRetry(ctx context.Context, cfg Config) (Client, error) {
-	return newClientWithConfig(ctx, cfg)
-}
-
 // PingWithRetry pings Redis with exponential-backoff retry.
 func (c *client) PingWithRetry(ctx context.Context) error {
-	if c == nil || c.Cmdable == nil {
+	if c == nil || c.UniversalClient == nil {
 		return ErrNotInitialized
 	}
 	return c.retry.execute(ctx, func(ctx context.Context) error {
-		return pingRedis(ctx, c.Cmdable)
+		return pingRedis(ctx, c.UniversalClient)
 	})
 }
 
 // Close closes the client; safe to call multiple times.
 func (c *client) Close() error {
-	if c == nil || c.close == nil {
+	if c == nil || c.UniversalClient == nil {
 		return nil
 	}
 	c.closeOnce.Do(func() {
-		c.closeErr = c.close.Close()
+		c.closeErr = c.UniversalClient.Close()
 	})
 	return c.closeErr
 }
@@ -79,4 +73,13 @@ func (c *client) Redis() *goredislib.Client {
 		return nil
 	}
 	return c.raw
+}
+
+// Universal returns the underlying go-redis client in every mode (standalone,
+// Sentinel and Cluster). Prefer it over Redis when the mode is not fixed.
+func (c *client) Universal() goredislib.UniversalClient {
+	if c == nil {
+		return nil
+	}
+	return c.UniversalClient
 }

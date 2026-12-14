@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	goredislib "github.com/redis/go-redis/v9"
@@ -64,15 +65,6 @@ func TestNewClient_pingFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-}
-
-func TestNewClientWithRetry(t *testing.T) {
-	mr := miniredis.RunT(t)
-	cli, err := NewClientWithRetry(context.Background(), Config{Address: mr.Addr()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	cli.Close()
 }
 
 func TestClient_Redis_nilForMissing(t *testing.T) {
@@ -143,7 +135,7 @@ func Test_connectClient_tlsError(t *testing.T) {
 
 func TestClient_Close_idempotent(t *testing.T) {
 	fc := &countingCloser{}
-	c := &client{close: fc}
+	c := &client{UniversalClient: fc}
 	for i := 0; i < 3; i++ {
 		if err := c.Close(); err != nil {
 			t.Fatal(err)
@@ -156,7 +148,7 @@ func TestClient_Close_idempotent(t *testing.T) {
 
 func TestClient_Close_error_cached(t *testing.T) {
 	want := errors.New("close fail")
-	c := &client{close: &countingCloser{err: want}}
+	c := &client{UniversalClient: &countingCloser{err: want}}
 	if err := c.Close(); !errors.Is(err, want) {
 		t.Fatal(err)
 	}
@@ -176,7 +168,7 @@ func TestNewClient_nilContext(t *testing.T) {
 }
 
 type countingCloser struct {
-	goredislib.Cmdable
+	goredislib.UniversalClient
 	n   int
 	err error
 }
@@ -184,4 +176,44 @@ type countingCloser struct {
 func (c *countingCloser) Close() error {
 	c.n++
 	return c.err
+}
+
+func TestClient_UniversalWorksWhereRedisIsNil(t *testing.T) {
+	mr := miniredis.RunT(t)
+	cli, err := NewClient(context.Background(), Config{Address: mr.Addr()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cli.Close()
+	if cli.Redis() == nil || cli.Universal() == nil {
+		t.Fatal("standalone must expose both")
+	}
+	// A cluster client has no single-node *Client; Universal still answers.
+	c := &client{UniversalClient: goredislib.NewClusterClient(&goredislib.ClusterOptions{Addrs: []string{"127.0.0.1:1"}})}
+	defer c.Close()
+	if c.Redis() != nil {
+		t.Fatal("cluster mode must report a nil *Client")
+	}
+	if c.Universal() == nil {
+		t.Fatal("Universal must be set in cluster mode")
+	}
+}
+
+func TestClient_ContextDeadlineInterruptsBlockedCommand(t *testing.T) {
+	mr := miniredis.RunT(t)
+	cli, err := NewClient(context.Background(), Config{Address: mr.Addr(), ReadTimeout: 30 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cli.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err = cli.BLPop(ctx, 0, "no-such-list").Err() // blocks forever on the server
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Fatalf("blocked for %v: the context deadline was ignored", d)
+	}
 }

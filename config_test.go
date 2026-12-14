@@ -1,6 +1,7 @@
 package redis
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -132,5 +133,88 @@ func TestConfig_BuildTLS_certKeyMismatch(t *testing.T) {
 func TestConfig_BuildTLS_badKeyPair(t *testing.T) {
 	if _, err := (Config{Cert: "bad", Key: "bad"}).BuildTLS(); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestTLSFlagUsesSystemRootsAndServerName(t *testing.T) {
+	c := Config{Address: "cache.example:6380", Password: "pw", TLS: true, TLSServerName: "cache.example"}
+	if err := c.Validate(); err != nil {
+		t.Fatalf("a password over TLS with system roots must validate: %v", err)
+	}
+	tc, err := c.BuildTLS()
+	if err != nil || tc == nil || tc.RootCAs != nil || tc.ServerName != "cache.example" {
+		t.Fatalf("tls=%+v err=%v", tc, err)
+	}
+	plain := Config{Address: "cache.example:6379", Password: "pw"}
+	if plain.Validate() == nil {
+		t.Fatal("a password without TLS must still be refused")
+	}
+	if tc, _ := (Config{Address: "a:1"}).BuildTLS(); tc != nil {
+		t.Fatal("no TLS settings must stay plaintext")
+	}
+}
+
+func TestMaxRetriesCanBeDisabledAndMinIdleIsClamped(t *testing.T) {
+	c := Config{Address: "a:1", MaxRetries: -1, PoolSize: 4}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if c.MaxRetries != -1 {
+		t.Fatalf("MaxRetries = %d, want -1 (go-redis: disabled)", c.MaxRetries)
+	}
+	if c.MinIdleConns != 4 {
+		t.Fatalf("MinIdleConns = %d, want it clamped to PoolSize 4", c.MinIdleConns)
+	}
+	d := Config{Address: "a:1"}
+	_ = d.Validate()
+	if d.MaxRetries != defaultMaxRetries {
+		t.Fatalf("zero must still mean the default, got %d", d.MaxRetries)
+	}
+}
+
+func TestValidate_PasswordWithoutTLS(t *testing.T) {
+	cfg := Config{Address: "127.0.0.1:6379", Password: "secret"}
+	err := cfg.Validate()
+	if err == nil || !errors.Is(err, ErrInvalidConfig) {
+		t.Fatalf("Validate = %v, want ErrInvalidConfig for password without TLS", err)
+	}
+
+	cfg = Config{Address: "127.0.0.1:6379", Password: "secret", AllowInsecure: true}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("explicit AllowInsecure rejected: %v", err)
+	}
+
+	cfg = Config{Address: "127.0.0.1:6379", Password: "secret", CA: testCAPEM}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("password with TLS rejected: %v", err)
+	}
+
+	cfg = Config{Address: "127.0.0.1:6379"}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("no password, no TLS rejected: %v", err)
+	}
+}
+
+func TestValidate_PasswordWithoutTLS_AllModes(t *testing.T) {
+	for name, cfg := range map[string]Config{
+		"sentinel": {MasterName: "m", SentinelAddrs: []string{"s:26379"}, Password: "secret"},
+		"cluster":  {ClusterAddrs: []string{"c:6379"}, Password: "secret"},
+	} {
+		if err := cfg.Validate(); !errors.Is(err, ErrInvalidConfig) {
+			t.Errorf("%s: Validate = %v, want ErrInvalidConfig", name, err)
+		}
+	}
+}
+
+func TestValidate_RejectsIgnoredOrUnsupportedSettings(t *testing.T) {
+	for name, c := range map[string]Config{
+		"sentinel addrs without master": {Address: "a:6379", SentinelAddrs: []string{"s:26379"}},
+		"db with cluster":               {ClusterAddrs: []string{"a:1"}, DB: 1},
+		"negative db":                   {Address: "a:6379", DB: -1},
+	} {
+		c.AllowInsecure = true
+		if err := c.Validate(); !errors.Is(err, ErrInvalidConfig) {
+			t.Errorf("%s: err = %v", name, err)
+		}
 	}
 }

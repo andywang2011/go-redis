@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `NewClientWithRetry`: it was an exact alias of `NewClient` (the startup ping always retries). Use `NewClient`. **Breaking.**
+
+### Added
+
+- `Client.Universal()` returns the underlying `redis.UniversalClient` in every mode. `Client.Redis()` is nil in Cluster mode (there is no single-node client there); its doc now says so.
+
+### Fixed
+
+- Context deadlines and cancellation now reach the connection (`ContextTimeoutEnabled`): before, a cancelled or timed-out request context did not interrupt a command already waiting on the server, so a blocking command (`BLPOP`, `XREAD BLOCK`) or a stalled node could hold the goroutine until `ReadTimeout`, or forever when it had none. **Behaviour change.**
+- `Validate` rejects settings that were silently ignored: `SentinelAddrs` without `MasterName`, `DB` in Cluster mode, a negative `DB`.
+
+### Internal
+
+- One `UniversalClient` field replaces the three references (`Cmdable`, `close`, `raw`-as-closer) the client kept to the same object; the `redisCloser` interface is gone. Retry normalization in `Validate` is a single call.
+- Test files renamed after the source they cover (`main_test.go`, `config_apply_protocol_test.go`, ...).
+
 ### Security
 
 - `Config.LogValue` (`slog.LogValuer`): structured loggers, the JSON handler included, no longer print `Password`, `SentinelPassword` and `Key`. Before, only `fmt` verbs were masked.

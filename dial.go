@@ -8,11 +8,6 @@ import (
 	goredislib "github.com/redis/go-redis/v9"
 )
 
-type redisCloser interface {
-	goredislib.Cmdable
-	Close() error
-}
-
 var (
 	newStandaloneClient = goredislib.NewClient
 	newFailoverClient   = goredislib.NewFailoverClient
@@ -20,7 +15,7 @@ var (
 	pingRedis           = func(ctx context.Context, c goredislib.Cmdable) error { return c.Ping(ctx).Err() }
 )
 
-func buildClient(cfg Config, tlsConfig *tls.Config) (redisCloser, *goredislib.Client, error) {
+func buildClient(cfg Config, tlsConfig *tls.Config) (goredislib.UniversalClient, *goredislib.Client, error) {
 	switch clientMode(cfg) {
 	case "cluster":
 		cc := newClusterClient(applyClusterOptions(cfg, tlsConfig))
@@ -34,7 +29,7 @@ func buildClient(cfg Config, tlsConfig *tls.Config) (redisCloser, *goredislib.Cl
 	}
 }
 
-func connectClient(cfg Config) (redisCloser, *goredislib.Client, error) {
+func connectClient(cfg Config) (goredislib.UniversalClient, *goredislib.Client, error) {
 	tlsConfig, err := cfg.BuildTLS()
 	if err != nil {
 		return nil, nil, fmt.Errorf("redis tls: %w", err)

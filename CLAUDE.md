@@ -21,7 +21,7 @@ go doc .
 | 入口 | 说明 |
 |---|---|
 | `NewClient(ctx, cfg Config) (Client, error)` | 单机 / Sentinel / Cluster；启动 `Ping` 指数退避重试 |
-| `NewClientWithRetry(ctx, cfg)` | 带重试构造 |
+| `Client.Universal()` / `Client.Redis()` | `Universal()` 任何模式可用；`Redis()` 在 Cluster 模式返回 nil |
 | `Client` 接口（client_iface.go） | 嵌入 `Cmdable`，便于 mock 与 miniredis 单测 |
 
 约定：调用方单测推荐 **miniredis**（demo repository 的窄端口 stub 模式与此互补——库层给完整 Cmdable，业务层再收窄接口）。

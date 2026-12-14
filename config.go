@@ -129,6 +129,15 @@ func (c *Config) Validate() error {
 	if c.MasterName != "" && len(c.SentinelAddrs) == 0 {
 		return fmt.Errorf("%w: sentineladdrs required for failover", ErrInvalidConfig)
 	}
+	if c.MasterName == "" && len(c.SentinelAddrs) > 0 {
+		return fmt.Errorf("%w: sentinel addresses without master_name would be ignored", ErrInvalidConfig)
+	}
+	if len(c.ClusterAddrs) > 0 && c.DB != 0 {
+		return fmt.Errorf("%w: db is not supported in cluster mode", ErrInvalidConfig)
+	}
+	if c.DB < 0 {
+		return fmt.Errorf("%w: db must not be negative", ErrInvalidConfig)
+	}
 	if (c.Password != "" || c.SentinelPassword != "") && !c.AllowInsecure {
 		tlsCfg, err := c.BuildTLS()
 		if err != nil {
@@ -150,11 +159,7 @@ func (c *Config) Validate() error {
 	if c.MaxRetries == 0 {
 		c.MaxRetries = defaultMaxRetries // a negative value is passed through and disables retries
 	}
-	if c.RetryConfig.MaxAttempts <= 0 {
-		c.RetryConfig = DefaultRetryConfig()
-	} else {
-		normalizeRetry(&c.RetryConfig)
-	}
+	normalizeRetry(&c.RetryConfig)
 	if c.DialTimeout <= 0 {
 		c.DialTimeout = defaultIOTimeout
 	}

@@ -13,4 +13,6 @@ type Client interface {
 	Close() error
 	// Redis returns the underlying *goredislib.Client when using standalone or sentinel (nil for cluster).
 	Redis() *goredislib.Client
+	// Universal returns the underlying client in every mode, Cluster included.
+	Universal() goredislib.UniversalClient
 }
