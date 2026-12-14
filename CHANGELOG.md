@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `Config.LogValue` (`slog.LogValuer`): structured loggers, the JSON handler included, no longer print `Password`, `SentinelPassword` and `Key`. Before, only `fmt` verbs were masked.
+
+### Added
+
+- `Config.TLS` enables TLS with the system root CAs, and `Config.TLSServerName` overrides the verified name. Managed Redis services (ElastiCache, Azure Cache, Memorystore) use publicly trusted certificates, which until now could not be used without supplying a `CA`; Sentinel returns the master as an IP address, which fails hostname verification without a `TLSServerName`. A password over `TLS: true` passes `Validate`.
+
+### Fixed
+
+- `MaxRetries: -1` is passed through to go-redis and disables retries; it used to be overwritten with the default 2. Zero still means the default.
+- `MinIdleConns` is clamped to `PoolSize`; the default of 10 exceeded a small pool.
+
+### Internal
+
+- `config_redact.go` merged into `config.go`.
+
 ## [0.4.1] - 2026-12-12
 
 ## [0.4.0] - 2026-12-12

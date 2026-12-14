@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"log/slog"
 	"time"
 )
 
@@ -16,6 +17,15 @@ const (
 
 // Config holds Redis connection settings for standalone, Sentinel, or Cluster.
 type Config struct {
+	// TLS turns TLS on with the system root CAs, for managed Redis services
+	// whose certificates are publicly trusted. Setting CA, Cert or Key also
+	// turns TLS on.
+	TLS bool
+	// TLSServerName overrides the name the server certificate is verified
+	// against. Sentinel hands out the master's IP address, which would never
+	// match a hostname certificate; set this to the certificate's name.
+	TLSServerName string
+
 	// Address is host:port for standalone mode.
 	Address string
 	// ClusterAddrs lists broker addresses for cluster mode.
@@ -134,8 +144,11 @@ func (c *Config) Validate() error {
 	if c.MinIdleConns <= 0 {
 		c.MinIdleConns = defaultMinIdleConns
 	}
-	if c.MaxRetries <= 0 {
-		c.MaxRetries = defaultMaxRetries
+	if c.MinIdleConns > c.PoolSize {
+		c.MinIdleConns = c.PoolSize // more idle than pooled connections cannot exist
+	}
+	if c.MaxRetries == 0 {
+		c.MaxRetries = defaultMaxRetries // a negative value is passed through and disables retries
 	}
 	if c.RetryConfig.MaxAttempts <= 0 {
 		c.RetryConfig = DefaultRetryConfig()
@@ -161,13 +174,13 @@ func (c *Config) Validate() error {
 // Cert and Key must be set together (mutual TLS); CA is optional in that case
 // and, when empty, the system root pool is used.
 func (c Config) BuildTLS() (*tls.Config, error) {
-	if c.Cert == "" && c.Key == "" && c.CA == "" {
+	if !c.TLS && c.Cert == "" && c.Key == "" && c.CA == "" {
 		return nil, nil
 	}
 	if (c.Cert == "") != (c.Key == "") {
 		return nil, fmt.Errorf("%w: cert and key must be set together", ErrInvalidConfig)
 	}
-	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: c.TLSServerName}
 	if c.CA != "" {
 		pool := x509.NewCertPool()
 		if !pool.AppendCertsFromPEM([]byte(c.CA)) {
@@ -194,3 +207,30 @@ func clientMode(cfg Config) string {
 	}
 	return "standalone"
 }
+
+const redactedValue = "***"
+
+// maskSecret returns "" for an empty secret and "***" otherwise.
+func maskSecret(s string) string {
+	if s == "" {
+		return ""
+	}
+	return redactedValue
+}
+
+// String formats the config for logs with secrets masked.
+func (c Config) String() string {
+	type plain Config // drops methods so Sprintf does not recurse
+	p := plain(c)
+	p.Password = maskSecret(p.Password)
+	p.SentinelPassword = maskSecret(p.SentinelPassword)
+	p.Key = maskSecret(p.Key)
+	return fmt.Sprintf("redis.Config%+v", p)
+}
+
+// GoString makes %#v safe as well.
+func (c Config) GoString() string { return c.String() }
+
+// LogValue implements slog.LogValuer so structured loggers, JSON handlers
+// included, never print the password.
+func (c Config) LogValue() slog.Value { return slog.StringValue(c.String()) }

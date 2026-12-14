@@ -29,7 +29,7 @@ go doc .
 ## 设计约束（doc.go 为事实源）
 
 - 调用方注入 `Config`（池/重试参数在 Config）；无 viper / 不读环境变量 / 无 `log.Fatal` / 无包级单例。
-- Secure defaults：TLS 优先；密码禁入日志/错误。
+- Secure defaults：TLS 优先（`TLS: true` 用系统根证书，或配 `CA/Cert/Key`；设密码必须有 TLS，除非 `AllowInsecure`）；密码禁入日志/错误（`String`/`GoString`/`LogValue` 脱敏）。
 
 ## 改库规则
 
