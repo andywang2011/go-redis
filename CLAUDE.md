@@ -7,7 +7,7 @@
 
 - 独立 module `github.com/andywang2011/go-redis`：`go-redis/v9` 包装（**包名 `redis`**），`Client` 嵌入 `Cmdable`。
 - 不依赖其他 go-*；消费方：全部 demo-*（会话、验证码、限流、缓存；Required 基础设施）。
-- 已发布 v0.2.0。
+- 版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 
