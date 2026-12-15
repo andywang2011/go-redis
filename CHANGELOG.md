@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
 ### Changed
 
 - `github.com/redis/go-redis/v9` v9.23.0 → v9.24.1 (tests: `alicebob/miniredis/v2` v2.41.0).
