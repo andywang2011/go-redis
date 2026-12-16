@@ -6,7 +6,7 @@ globs:
 
 # go-redis
 
-Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - The package is named `redis`. Entry point `NewClient(ctx, cfg)`, which retries the startup Ping. `Client` embeds `Cmdable`.
 - Standalone, Sentinel or Cluster; the startup Ping uses exponential backoff; pool and retry parameters live in Config.
