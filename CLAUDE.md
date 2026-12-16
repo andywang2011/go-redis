@@ -1,13 +1,16 @@
-# go-redis AI 开发上下文
+# go-redis AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 独立 module `github.com/andywang2011/go-redis`：`go-redis/v9` 包装（**包名 `redis`**），`Client` 嵌入 `Cmdable`。
-- 不依赖其他 go-*；消费方：全部 demo-*（会话、验证码、限流、缓存；Required 基础设施）。
-- 版本以 `git tag` / CHANGELOG 为准。
+- Standalone module `github.com/andywang2011/go-redis`: a wrapper over `go-redis/v9` (**the package is named `redis`**) whose `Client` embeds `Cmdable`.
+- Depends on no other go-*. Consumers: every demo-* (sessions, captcha, rate limiting, caching) — required infrastructure.
+- `git tag` and the CHANGELOG are authoritative for versions.
 
 ## Commands
 
@@ -16,27 +19,27 @@ go build ./... && go test ./...
 go doc .
 ```
 
-## API 概览（详见 doc.go / README）
+## API overview (see doc.go / README for detail)
 
-| 入口 | 说明 |
+| Entry point | Notes |
 |---|---|
-| `NewClient(ctx, cfg Config) (Client, error)` | 单机 / Sentinel / Cluster；启动 `Ping` 指数退避重试 |
-| `Client.Universal()` / `Client.Redis()` | `Universal()` 任何模式可用；`Redis()` 在 Cluster 模式返回 nil |
-| `Client` 接口（client_iface.go） | 嵌入 `Cmdable`，便于 mock 与 miniredis 单测 |
+| `NewClient(ctx, cfg Config) (Client, error)` | Standalone, Sentinel or Cluster; startup `Ping` with exponential-backoff retry |
+| `Client.Universal()` / `Client.Redis()` | `Universal()` works in any mode; `Redis()` returns nil in Cluster mode |
+| The `Client` interface (`client_iface.go`) | Embeds `Cmdable`, which makes mocking and miniredis unit tests easy |
 
-约定：调用方单测推荐 **miniredis**（demo repository 的窄端口 stub 模式与此互补——库层给完整 Cmdable，业务层再收窄接口）。
+Convention: **miniredis** is the recommended way for callers to unit test. It complements the narrow-port stub pattern used in the demo repositories — the library layer offers the full `Cmdable`, and the business layer narrows the interface.
 
-## 设计约束（doc.go 为事实源）
+## Design constraints (doc.go is the source of truth)
 
-- 调用方注入 `Config`（池/重试参数在 Config）；无 viper / 不读环境变量 / 无 `log.Fatal` / 无包级单例。
-- Secure defaults：TLS 优先（`TLS: true` 用系统根证书，或配 `CA/Cert/Key`；设密码必须有 TLS，除非 `AllowInsecure`）；密码禁入日志/错误（`String`/`GoString`/`LogValue` 脱敏）。
+- The caller injects `Config`, which carries the pool and retry parameters. No viper, no environment reads, no `log.Fatal`, no package-level singletons.
+- Secure defaults: TLS first — `TLS: true` uses the system roots, or configure `CA` / `Cert` / `Key`. Setting a password requires TLS unless `AllowInsecure` is set. The password never reaches a log or an error, because `String`, `GoString` and `LogValue` redact it.
 
-## 改库规则
+## Rules for changing this library
 
-- `Client` 接口方法集变更影响 demo 全部 Redis 调用点，改前 grep；破坏性 → CHANGELOG + major。
-- 行为变更 → CHANGELOG + 提醒人打 tag；不碰应用侧 go.mod、不加 replace。
-- README 仅四段；Quick start 与 `example_test.go` 逐字一致；导出标识符英文 godoc。
+- A change to the `Client` interface's method set affects every Redis call site in demo, so grep first; a breaking change takes CHANGELOG plus a major version.
+- A behaviour change goes in the CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod` and do not add a `replace`.
+- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
 
-## 文档索引
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`
