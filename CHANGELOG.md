@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-16
+
 ### Documentation
 
 - The README Quick start now shows a real client against a real address instead of opening with a miniredis test harness; the miniredis setup is still in `example_test.go`, where it belongs.
